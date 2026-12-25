@@ -1,56 +1,49 @@
-@graphql_examples @run
-Feature: users
+@graphql_examples @run @graphql @regression
+Feature: GraphQL client contract assertions
 
-Background:
-* url 'https://graphqlzero.almansi.me/api'
-# this live url should work if you want to try this on your own
+  Background:
+    * url baseUrl
+    * path 'graphql'
+    * header Content-Type = 'application/json'
 
-@graphql_zero
-Scenario: simple graphql request
-    # note the use of text instead of def since this is NOT json
-    Given text query =
-    """
-    {
-      user(id: 1) {
-        posts {
-          data {
-            id
-            title
-          }
+  @smoke
+  Scenario: Inline query with nested response assertions
+    * text query =
+      """
+      query UserPosts {
+        user(id: 1) {
+          posts { data { id title } }
         }
       }
-    }
-    """
-    And request { query: '#(query)' }
+      """
+    Given request { operationName: 'UserPosts', query: '#(query)' }
     When method post
     Then status 200
+    And match response.errors == '#notpresent'
+    And match each response.data.user.posts.data == { id: '#string', title: '#string' }
+    And match response.data.user.posts.data contains { id: '2', title: 'Second post' }
 
-    # pretty print the response
-    * print 'response:', response
-
-    # json-path makes it easy to focus only on the parts you are interested in
-    # which is especially useful for graph-ql as responses tend to be heavily nested
-    # '$' happens to be a JsonPath-friendly short-cut for the 'response' variable
-    * match $.data.user.posts.data[0] contains { id: '1' }
-
-    # the '..' wildcard is useful for traversing deeply nested parts of the json
-    * def posts = $..posts.data[*]
-    * match posts[1] == { id: '2', title: 'qui est esse' }
-
-@graphql_zero
-Scenario Outline: graphql query from a file and using examples - <username>
-    # here the query is read from a file
-    # note that the 'replace' keyword (not used here) can also be very useful for dynamic query building
-    Given def query = read('./queries/user-by-id.graphql')
-    And request { query: '#(query)', variables: '#(<variables>)' }
+  Scenario Outline: Named query from file and typed variables: <username>
+    * def query = read('./queries/user-by-id.graphql')
+    Given request { operationName: 'UserById', query: '#(query)', variables: { id: '#(id)' } }
     When method post
     Then status 200
-    And match response..username contains "<username>"
-    And match response.data.user.address == <address>
+    And match response.errors == '#notpresent'
+    And match response.data.user contains { id: '#(id)', username: '#(username)', email: '#string' }
+    And match response.data.user.address.geo == { lat: '#(lat)', lng: '#(lng)' }
 
-Examples:
-    # The third example has the wrong "lng" field only for testing purposes
-    | variables | username  | address                                |
-    | { id: 1 } | Bret      | { geo:{ lng: 81.1496, lat: -37.3159 } }|
-    | { id: 2 } | Antonette | { geo:{ lat:-43.9509, lng: -34.4618 } }|
-    | { id: 3 } | Samantha  | { geo:{ lat:-68.6102, lng: -47.0653 } }|
+    Examples:
+      | id! | username | lat      | lng      |
+      | '1' | alex     | -37.3159 | 81.1496  |
+      | '2' | casey    | -43.9509 | -34.4618 |
+      | '3' | jordan   | -68.6102 | -47.0653 |
+
+  @negative
+  Scenario: HTTP 200 can still carry a GraphQL operation error
+    * def query = read('./queries/user-by-id.graphql')
+    Given request { operationName: 'UserById', query: '#(query)', variables: { id: '99999' } }
+    When method post
+    Then status 200
+    And match response.data.user == '#null'
+    And match response.errors[0] contains { message: '#string', path: ['user'] }
+    And match response.errors[0].extensions.code == 'NOT_FOUND'
