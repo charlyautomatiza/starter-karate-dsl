@@ -10,10 +10,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-2025]
         java: ['21', '25']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -24,14 +25,24 @@ jobs:
           distribution: temurin
           cache: maven
       - name: Check wrapper redirect authentication
+        if: runner.os == 'Linux'
         run: bash scripts/test-wrapper-auth.sh
-      - name: Run API examples
+      - name: Run API examples (Linux)
+        if: runner.os == 'Linux'
         run: ./mvnw -B -ntp clean verify
+      - name: Run API examples (Windows native wrapper)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MAVEN_USER_HOME: ${{ runner.temp }}/maven-wrapper-home
+        run: |
+          .\mvnw.cmd -B -ntp clean verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Preserve Karate and Maven reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: karate-reports-jdk-${{ matrix.java }}
+          name: karate-reports-${{ matrix.os }}-jdk-${{ matrix.java }}
           path: |
             target/karate-reports/
             target/surefire-reports/
