@@ -73,7 +73,7 @@ Abrí `target/failure-demo-reports/karate-summary.html` para inspeccionar valore
 
 ## 5. CI y mantenimiento
 
-[GitHub Actions](.github/workflows/karate-test-runner.yml) ejecuta `clean verify` en JDK 21 y 25, con Maven Wrapper, para cada push/PR y bajo demanda. Conserva reportes como artefactos incluso si falla el test. No necesita endpoints públicos. [Dependabot](.github/dependabot.yml) propone actualizaciones semanales de Maven y Actions tras integrar esta configuración; no aprueba ni fusiona PRs.
+[GitHub Actions](.github/workflows/karate-test-runner.yml) ejecuta `clean verify` en Linux y Windows (runner Windows Server 2025), con JDK 21 y 25, para cada push/PR y bajo demanda. Windows usa `mvnw.cmd` desde PowerShell y un directorio de distribución Maven nuevo; Linux usa `mvnw` y ejecuta la regresión de seguridad del instalador Java compartido. Conserva reportes como artefactos incluso si falla el test. No necesita endpoints públicos. [Dependabot](.github/dependabot.yml) propone actualizaciones semanales de Maven y Actions tras integrar esta configuración; no aprueba ni fusiona PRs.
 
 Al cambiar Karate u otra dependencia:
 1. Revisar [releases oficiales](https://github.com/karatelabs/karate/releases) y la [guía de migración v1 → v2](https://docs.karatelabs.io/getting-started/migration-from-v1/).
