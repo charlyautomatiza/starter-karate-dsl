@@ -16,7 +16,7 @@ cd starter-karate-dsl
 ./mvnw -B -ntp clean verify
 ```
 
-En Windows con PowerShell, reemplazá `./mvnw` por `./mvnw.cmd`. El wrapper fija Maven 3.10.3 y verifica el SHA-256 de la distribución; no es necesario instalar Maven por separado.
+En Windows con PowerShell, reemplazá `./mvnw` por `./mvnw.cmd`. El wrapper fija Maven 3.10.3 y verifica el SHA-256 de la distribución; no es necesario instalar Maven por separado. Ambos scripts incluyen un ajuste de seguridad sobre el wrapper 3.4.0: las credenciales quedan limitadas al origen inicial (esquema, host y puerto) y se rechazan las redirecciones de HTTPS a HTTP. Si se regenera el wrapper, conservar el ajuste o verificar que la versión nueva lo incorpora; ejecutar `bash scripts/test-wrapper-auth.sh` para comprobarlo.
 
 ## 2. Aprender a partir de los ejemplos
 

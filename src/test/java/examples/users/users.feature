@@ -46,11 +46,22 @@ Feature: REST API assertions and independent data
     Then status 400
     And match response == { error: 'INVALID_USER' }
 
+    Given path 'users'
+    When method get
+    Then status 200
+    And match each response contains { id: '#number', name: '#string', username: '#string', email: '#regex ^[^@]+@[^@]+$' }
+
     Examples:
-      | caseName     | payload                                      |
-      | missing name | { email: 'tester@example.test' }             |
-      | blank name   | { name: ' ', email: 'tester@example.test' }  |
-      | invalid mail | { name: 'Tester', email: 'not-an-email' }    |
+      | caseName           | payload                                                               |
+      | missing name       | { username: 'tester', email: 'tester@example.test' }                  |
+      | blank name         | { name: ' ', username: 'tester', email: 'tester@example.test' }       |
+      | missing username   | { name: 'Tester', email: 'tester@example.test' }                      |
+      | nonstring username | { name: 'Tester', username: 123, email: 'tester@example.test' }       |
+      | blank username     | { name: 'Tester', username: ' ', email: 'tester@example.test' }       |
+      | missing mail       | { name: 'Tester', username: 'tester' }                                |
+      | invalid mail       | { name: 'Tester', username: 'tester', email: 'not-an-email' }         |
+      | at sign only       | { name: 'Tester', username: 'tester', email: '@' }                    |
+      | multiple at signs  | { name: 'Tester', username: 'tester', email: 'a@@b' }                 |
 
   @negative
   Scenario: Missing user returns a stable error contract

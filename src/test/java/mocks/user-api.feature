@@ -4,7 +4,7 @@ Feature: Local REST and GraphQL test double
   Background:
     * def users = read('classpath:fixtures/users.json')
     * def state = { nextUserId: 100, nextJobId: 1, jobs: {} }
-    * def validUser = function(u){ return u && typeof u.name === 'string' && u.name.trim().length > 0 && typeof u.email === 'string' && u.email.includes('@') }
+    * def validUser = function(u){ return u && typeof u.name === 'string' && u.name.trim().length > 0 && typeof u.username === 'string' && u.username.trim().length > 0 && typeof u.email === 'string' && /^[^@]+@[^@]+$/.test(u.email) }
 
   Scenario: pathMatches('/users') && methodIs('get')
     * def response = Object.values(users)

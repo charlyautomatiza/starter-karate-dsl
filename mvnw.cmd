@@ -372,7 +372,7 @@ public final class DistributionInstaller {
      *   <li>Proxy auth: from {@code settings.xml} (not encrypted), else {@code user:pass@} in the proxy env var, else
      *   {@code -Dhttps.proxyUser}/{@code -Dhttp.proxyUser}; Basic is also enabled for HTTPS tunnels then.</li>
      *   <li>Server auth: {@code MVNW_USERNAME}/{@code MVNW_PASSWORD}, else {@code user:pass@} in the URL, else the
-     *   entry for the host in {@code $NETRC}, {@code ~/.netrc} or (on Windows) {@code ~/_netrc}; sent as Basic up front, and only to the host of the original URL (never to a redirect target on another host).</li>
+     *   entry for the host in {@code $NETRC}, {@code ~/.netrc} or (on Windows) {@code ~/_netrc}; sent as Basic up front, and only to the original origin (scheme, host and effective port).</li>
      * </ul>
      */
     public static void download(URI url, Path destination, String userAgent) throws IOException {
@@ -383,7 +383,7 @@ public final class DistributionInstaller {
         url = resolveSnapshot(url, userAgent);
         log("Downloading " + redact(url) + " to " + destination);
         PasswordAuthentication serverAuth = serverCredentials(url);
-        configureAuthenticator(url.getHost(), serverAuth);
+        configureAuthenticator(url, serverAuth);
         for (int attempt = 1; ; attempt++) {
             try {
                 downloadOnce(url, destination, userAgent, serverAuth);
@@ -525,7 +525,7 @@ public final class DistributionInstaller {
                 if (conn instanceof HttpURLConnection) {
                     HttpURLConnection http = (HttpURLConnection) conn;
                     http.setInstanceFollowRedirects(false);
-                    if (serverAuth != null && sameHost(url.getHost(), current.getHost())) {
+                    if (serverAuth != null && sameOrigin(url, current.getScheme(), current.getHost(), current.getPort())) {
                         String token = serverAuth.getUserName() + ':' + new String(serverAuth.getPassword());
                         http.setRequestProperty(
                                 "Authorization",
@@ -539,7 +539,14 @@ public final class DistributionInstaller {
                             throw new HttpStatusException(
                                     code, "Too many or broken redirects downloading " + redact(url));
                         }
-                        current = current.resolve(location);
+                        URI next = current.resolve(location);
+                        if ((!"https".equalsIgnoreCase(next.getScheme())
+                                        && !"http".equalsIgnoreCase(next.getScheme()))
+                                || ("https".equalsIgnoreCase(current.getScheme()) && !"https".equalsIgnoreCase(next.getScheme()))) {
+                            throw new HttpStatusException(
+                                    code, "Refused unsafe redirect downloading " + redact(url));
+                        }
+                        current = next;
                         log("Redirected to " + redact(current));
                         continue;
                     }
@@ -847,7 +854,7 @@ public final class DistributionInstaller {
         return proxy.getHost() == null ? null : proxy;
     }
 
-    private static void configureAuthenticator(final String originHost, final PasswordAuthentication serverAuth) {
+    private static void configureAuthenticator(final URI origin, final PasswordAuthentication serverAuth) {
         boolean proxyAuth = proxyCredentials(null) != null;
         if (proxyAuth && System.getProperty("jdk.http.auth.tunneling.disabledSchemes") == null) {
             // the JDK disables Basic for HTTPS proxy tunnels by default; a configured proxy user means it is wanted
@@ -870,9 +877,12 @@ public final class DistributionInstaller {
                     proxyAsked = true;
                     return first ? proxyCredentials(getRequestingHost()) : null;
                 }
+                if (!sameOrigin(origin, getRequestingProtocol(), getRequestingHost(), getRequestingPort())) {
+                    return null;
+                }
                 boolean first = !serverAsked;
                 serverAsked = true;
-                return first && sameHost(originHost, getRequestingHost()) ? serverAuth : null;
+                return first ? serverAuth : null;
             }
         });
     }
@@ -1147,6 +1157,19 @@ public final class DistributionInstaller {
 
     private static boolean sameHost(String a, String b) {
         return a != null && a.equalsIgnoreCase(b);
+    }
+
+    // Scheme, host and effective port are all part of an HTTP origin.
+    private static boolean sameOrigin(URI origin, String scheme, String host, int port) {
+        return sameHost(origin.getScheme(), scheme) && sameHost(origin.getHost(), host)
+                && effectivePort(origin.getScheme(), origin.getPort()) == effectivePort(scheme, port);
+    }
+
+    private static int effectivePort(String scheme, int port) {
+        if (port != -1) {
+            return port;
+        }
+        return "https".equalsIgnoreCase(scheme) ? 443 : "http".equalsIgnoreCase(scheme) ? 80 : -1;
     }
 
     private static String env(String name, String alternative) {

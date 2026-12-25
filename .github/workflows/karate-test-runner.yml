@@ -23,6 +23,8 @@ jobs:
           java-version: ${{ matrix.java }}
           distribution: temurin
           cache: maven
+      - name: Check wrapper redirect authentication
+        run: bash scripts/test-wrapper-auth.sh
       - name: Run API examples
         run: ./mvnw -B -ntp clean verify
       - name: Preserve Karate and Maven reports
