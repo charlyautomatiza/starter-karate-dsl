@@ -1,68 +1,92 @@
-<p align="center">
-  <a href="https://www.twitch.tv/charlyautomatiza"><img alt="Twitch" src="https://img.shields.io/badge/CharlyAutomatiza-Twitch-9146FF.svg" style="max-height: 300px;"></a>
-  <a href="https://discord.gg/wwM9GwxmRZ"><img alt="Discord" src="https://img.shields.io/discord/944608800361570315" style="max-height: 300px;"></a>
-  <a href="http://twitter.com/char_automatiza"><img src="https://img.shields.io/badge/@char__automatiza-Twitter-1DA1F2.svg?style=flat" style="max-height: 300px;"></a>
-  <a href="https://www.youtube.com/channel/UCwEb6xrQtQCEuN_gNgi_Xfg?sub_confirmation=1"><img src="https://img.shields.io/badge/Charly%20Automatiza-Youtube-FF0000.svg" style="max-height: 300px;" style="max-height: 300px;"></a>
-  <a href="https://www.linkedin.com/in/gautocarlos/"><img src="https://img.shields.io/badge/Carlos%20 Gauto-LinkedIn-0077B5.svg" style="max-height: 300px;" style="max-height: 300px;"></a>
-</p>
+# Starter Karate DSL
 
-<p align="center">
-    <a href="https://karatelabs.github.io/karate/">
-        <img alt="Karate DSL" src="https://raw.githubusercontent.com/karatelabs/karate/v0.9.6/karate-core/src/main/resources/res/karate-logo.svg" height="60" width="60" style="max-width: 100%;">
-    </a>
-</p>
+Proyecto de **Charly Automatiza**, creado originalmente en [Twitch](https://www.twitch.tv/charlyautomatiza), para aprender automatización de APIs REST y GraphQL con Karate.
 
-# API Test Automation - Karate DSL For Restful and GraphQL APIs
-## Starter project creado en vivo en stream de [Twitch.tv/CharlyAutomatiza](https://www.twitch.tv/charlyautomatiza) basado en [Karate DSL](https://karatelabs.github.io/karate/).
+**Karate 2.1.5** · **Java 21+** · **JUnit 6** · Maven Wrapper.
 
-### Requerimientos generales
+El camino por defecto es reproducible: un mock local de Karate inicia en un puerto libre, ejecuta las pruebas por HTTP y se detiene. No necesitás Docker, tokens, servicios en Internet ni datos reales para ejecutar los escenarios. La primera descarga de Maven y dependencias sí requiere conectividad.
 
-- Instalar algún cliente git como por ejemplo [git bash](https://git-scm.com/downloads) 
+## 1. Empezar
 
-Descargar e instalar
+Instalá un **JDK 21 o superior** (no solo un JRE): [Eclipse Temurin](https://adoptium.net/temurin/releases/). Comprobá `java -version` y `javac -version`, y configurá `JAVA_HOME` si corresponde.
 
-- Java Development Kit 17 [(JDK)](https://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133155.html)
-    - Asegurarse de tener configurada la variable de entorno **JAVA_HOME** con la ruta de la JDK respectiva.
-    - En caso de tener otra versión anterior de la JDK, para que funcione el proyecto se deberá actualizar en el archivo [pom.xml](pom.xml) la propiedad **java.version**.
-- Maven [(Maven)](https://maven.apache.org/download.cgi)
-    - Asegurarse de tener configurada la variable de entorno **M2_HOME** o **PATH** con la ruta de la Maven respectiva.
+```bash
+git clone https://github.com/charlyautomatiza/starter-karate-dsl.git
+cd starter-karate-dsl
+./mvnw -B -ntp clean verify
+```
 
-### Instalación del framework de pruebas
+En Windows con PowerShell, reemplazá `./mvnw` por `./mvnw.cmd`. El wrapper fija Maven 3.10.3 y verifica el SHA-256 de la distribución; no es necesario instalar Maven por separado.
 
-**Clonar el repositorio:**
+## 2. Aprender a partir de los ejemplos
 
-    git clone https://github.com/charlyautomatiza/starter-karate-dsl.git
+| Ejemplo | Qué demuestra | Archivo |
+|---|---|---|
+| Listar y consultar usuarios | Contrato JSON, `match each`, seleccionar por ID sin depender del orden | [users.feature](src/test/java/examples/users/users.feature) |
+| Crear, consultar y eliminar | Reuso de setup con `call read`, capturar ID y `Location`, escenario autónomo | [users.feature](src/test/java/examples/users/users.feature), [create-user.feature](src/test/java/helpers/create-user.feature) |
+| Datos inválidos y recursos ausentes | Particiones válidas/inválidas, `Scenario Outline`, 400/404 y contrato de error | [users.feature](src/test/java/examples/users/users.feature) |
+| Acceso protegido | Header Bearer sintético, 401 y validación de respuesta autorizada | [users.feature](src/test/java/examples/users/users.feature) |
+| Consultas GraphQL | Query inline y desde archivo, operación nombrada, variables, aserciones anidadas | [users-gql.feature](src/test/java/examples/usersgql/users-gql.feature) |
+| Errores GraphQL | HTTP 200 **no** equivale a operación exitosa: comprobar `errors` y `data` | [users-gql.feature](src/test/java/examples/usersgql/users-gql.feature) |
+| Consistencia eventual | `202 Accepted`, identificador de trabajo y polling con `retry until` y límite | [jobs.feature](src/test/java/examples/jobs/jobs.feature) |
 
-**Para la ejecución de los test de API Rest situarse en la raíz del proyecto y ejecutar**
+El [mock](src/test/java/mocks/user-api.feature) es un doble de prueba con fixtures sintéticos; simula un subconjunto de contratos GraphQL, **no** implementa un motor ni un esquema GraphQL real. Los resultados prueban la lógica de los ejemplos contra el doble; no son una certificación de APIs externas.
 
-    mvn clean test
+## 3. Ejecutar lo que necesitás
 
-Para ejecutar un test específico de API Rest, por ejemplo del feature [users.feature](src/test/java/examples/users/users.feature) aquellos casos con el tag **@create_user**.
+```bash
+# Suite completa
+./mvnw -B -ntp clean test
 
-    mvn clean test "-Dkarate.options=--tags @create_user"
+# Smoke, escenarios negativos, REST o GraphQL
+./mvnw test "-Dkarate.options=--tags @smoke"
+./mvnw test "-Dkarate.options=--tags @negative"
+./mvnw test "-Dkarate.options=--tags @rest"
+./mvnw test "-Dkarate.options=--tags @graphql_examples"
 
-Para ejecutar un test específico de API GraphQL, por ejemplo del feature [users-gql.feature](src/test/java/examples/usersgql/users-gql.feature) aquellos casos con el tag **@graphql_examples**.
+# Comandos históricos conservados
+./mvnw test "-Dkarate.options=--tags @create_user"
+./mvnw test "-Dkarate.options=--tags @get_users"
+./mvnw test "-Dkarate.options=--tags @run"
 
-    mvn clean test "-Dkarate.options=--tags @graphql_examples"
+# Runners específicos, también utilizables desde el IDE
+./mvnw test -Dtest=UsersRunner
+./mvnw test -Dtest=UsersGqlRunner
+```
 
-Para ejecutar todos los tests tanto de API Rest como de GraphQL se puede ejecutar con el tag **@run**.
+`ExamplesTest` ejecuta en paralelo con cinco threads; un filtro que no selecciona escenarios falla explícitamente. Los runners específicos arrancan su propio mock y exponen nodos dinámicos en JUnit. El entorno local es el predeterminado: no se usa una API pública como fallback.
 
-    mvn clean test "-Dkarate.options=--tags @run"
+## 4. Reportes y debugging
 
-**Importante**: Se agrega un test fallido para tener ejemplo de como se visualizan los errores en el reporte.
+- Reporte HTML de Karate: `target/karate-reports/karate-summary.html`.
+- Reportes JUnit XML: `target/karate-reports/junit-xml/`; Cucumber JSON: `target/karate-reports/cucumber-json/`. Maven también genera los reportes de Surefire en `target/surefire-reports/`.
+- En IntelliJ, importá el proyecto Maven, elegí JDK 21+ y ejecutá `ExamplesTest` o los runners por feature desde JUnit. El debugger de Java es útil para el runner o el mock.
+- En VS Code, consultá la [guía oficial de Karate](https://docs.karatelabs.io/ide-support/vs-code/) y ejecutá el runner Maven para que exista la URL local antes de arrancar el feature. No asumas que ejecutar un feature suelto desde el editor arranca el mock.
 
-**El reporte unificado de los resultados de los test**
+Para aprender a leer un reporte rojo, existe un escenario deliberadamente fallido fuera de la suite principal. **Este comando debe fallar** y generar reportes separados; no usarlo como gate de CI:
 
-Luego de cada ejecución se genera dentro de la carpeta **target/karate-reports** los reportes en formato html.
+```bash
+./mvnw test -Dtest=FailureDemoRunner
+```
 
-Para más detalle se puede consultar [la documetación oficial](https://karatelabs.github.io/karate/#test-reports)
+Abrí `target/failure-demo-reports/karate-summary.html` para inspeccionar valores reales y esperados. Volvé a ejecutar la suite normal para trabajar con el gate verde.
 
-### Github Actions para ejecutar los test de APIs
+## 5. CI y mantenimiento
 
-Nueva carpeta [**.github/workflows**](.github/workflows) con el archivo [**karate-test-runner.yml**](.github/workflows/karate-test-runner.yml) para ejecutar nuestros tests desde un pipeline de Github Actions.
+[GitHub Actions](.github/workflows/karate-test-runner.yml) ejecuta `clean verify` en JDK 21 y 25, con Maven Wrapper, para cada push/PR y bajo demanda. Conserva reportes como artefactos incluso si falla el test. No necesita endpoints públicos. [Dependabot](.github/dependabot.yml) propone actualizaciones semanales de Maven y Actions tras integrar esta configuración; no aprueba ni fusiona PRs.
 
-JUnit Report obtenido desde [Marketplace de GitHub](https://github.com/marketplace/actions/junit-report-action)
+Al cambiar Karate u otra dependencia:
+1. Revisar [releases oficiales](https://github.com/karatelabs/karate/releases) y la [guía de migración v1 → v2](https://docs.karatelabs.io/getting-started/migration-from-v1/).
+2. Verificar compatibilidad de Java, JUnit, plugins y acciones; no usar versiones dinámicas ni prereleases por defecto.
+3. Ejecutar `./mvnw clean verify`, runners o tags afectados y `./mvnw dependency:tree`.
+4. Revisar evidencia real, no publicar reportes con secretos ni reemplazar aserciones por esperas fijas.
 
-El workflow está configurado para que se ejecute ante el siguiente evento:
+### Qué cambió de Karate 1.5.0 a 2.1.5
 
-* **push**: cuando se hace un push a un repositorio
+- JDK 21+ y artefacto `karate-junit6`, con JUnit explícito alineado al POM de Karate.
+- Runner nativo `io.karatelabs.core.Runner` y `SuiteResult`; `io.karatelabs.junit6.Karate` para runners dinámicos.
+- Configuración de logging v2 y proveedor SLF4J Logback explícito alineado a Karate; no depende de GraalVM o de los imports `com.intuit.karate`.
+- `@parallel=false` se reemplaza por `@lock` para recursos realmente compartidos (no se necesita en esta suite); cuerpos HTTP con Content-Type explícito; credenciales ficticias y sin desactivar el enmascarado.
+- El ejemplo incorrecto de GraphQL ya no rompe el gate: sus tres filas son válidas, y la demostración fallida está aislada.
+
+Las reglas para cualquier coding agent están en [AGENTS.md](AGENTS.md). Ver [Karate documentation](https://docs.karatelabs.io/) para profundizar.

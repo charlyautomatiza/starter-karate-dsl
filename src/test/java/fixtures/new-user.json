@@ -1,0 +1,6 @@
+{
+  "name":"Test User",
+  "username":"testuser",
+  "email":"test@example.test",
+  "address":{"street":"Sample Street","suite":"Apt. 123","city":"Sample City","zipcode":"54321-6789"}
+}

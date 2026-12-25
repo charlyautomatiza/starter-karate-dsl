@@ -1,19 +1,25 @@
 package examples;
 
-import com.intuit.karate.Results;
-import com.intuit.karate.Runner;
-import static org.junit.jupiter.api.Assertions.*;
+import io.karatelabs.core.Runner;
+import io.karatelabs.core.SuiteResult;
 import org.junit.jupiter.api.Test;
 
-class ExamplesTest {
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+class ExamplesTest {
     @Test
     void testParallel() {
-        Results results = Runner.path("classpath:examples")
-                .outputCucumberJson(true)
-                .outputJunitXml(true)
-                .parallel(5);
-        assertEquals(0, results.getFailCount(), results.getErrorMessages());
+        try (LocalApi api = LocalApi.start()) {
+            SuiteResult results = Runner.path("classpath:examples")
+                    .systemProperty("starter.baseUrl", api.url())
+                    .outputCucumberJson(true)
+                    .outputJunitXml(true)
+                    .parallel(5);
+            assertTrue(results.getScenarioCount() > 0,
+                    "No scenarios executed. Check your path or tag filter.");
+            assertFalse(results.isFailed(), () -> String.join("\n", results.getErrors()));
+            assertFalse(results.isCancelled(), () -> "Run cancelled: " + results.getCancelReason());
+        }
     }
-
 }
